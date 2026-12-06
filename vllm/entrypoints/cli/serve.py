@@ -19,6 +19,7 @@ from vllm.entrypoints.common.stale_rust_frontend import warn_if_rust_frontend_st
 from vllm.entrypoints.common.startup import VLLM_SUBCMD_PARSER_EPILOG
 from vllm.entrypoints.launchers.api_server.entry import run_server, setup_server
 from vllm.entrypoints.launchers.dp_supervisor import run_dp_supervisor
+from vllm.entrypoints.launchers.frontend_selection import select_frontend
 from vllm.entrypoints.launchers.launcher import create_server_socket
 from vllm.logger import init_logger
 from vllm.reasoning import ReasoningParserManager
@@ -157,6 +158,8 @@ class ServeSubcommand(CLISubcommand):
             uvloop.run(run_server(args))
 
     def validate(self, args: argparse.Namespace) -> None:
+        # Settle `VLLM_USE_RUST_FRONTEND` before anything reads it.
+        select_frontend(args)
         validate_parsed_serve_args(args)
 
     def subparser_init(

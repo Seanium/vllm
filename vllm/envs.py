@@ -184,7 +184,7 @@ if TYPE_CHECKING:
     VLLM_DISABLE_COMPILE_CACHE: bool = False
     VLLM_REPLICATE_EMBED: bool = False
     VLLM_USE_LAYERNAME: bool = True
-    VLLM_USE_RUST_FRONTEND: bool = False
+    VLLM_USE_RUST_FRONTEND: bool | None = False
     VLLM_USE_RUST_BENCH: bool = False
     VLLM_RUST_FRONTEND_PATH: str | None = "auto"
     VLLM_SERVER_DEV_MODE: bool = False
@@ -591,14 +591,22 @@ def get_vllm_port() -> int | None:
 logger = logging.getLogger(__name__)
 
 
+def _use_rust_frontend() -> bool | None:
+    """VLLM_USE_RUST_FRONTEND: True or False when forced, None for "auto"."""
+    value = os.getenv("VLLM_USE_RUST_FRONTEND", "0")
+    if value.strip().lower() == "auto":
+        return None
+    return bool(int(value))
+
+
 def _resolve_rust_cli_path() -> str | None:
     """Resolve the vllm-rs binary path.
 
-    Returns None unless VLLM_USE_RUST_FRONTEND or VLLM_USE_RUST_BENCH is enabled.
-    When enabled, resolves VLLM_RUST_FRONTEND_PATH ("auto" by default)
-    to the actual binary path.
+    Returns None unless VLLM_USE_RUST_FRONTEND (1 or auto) or VLLM_USE_RUST_BENCH
+    is enabled. When enabled, resolves VLLM_RUST_FRONTEND_PATH ("auto" by
+    default) to the actual binary path.
     """
-    use_rust = bool(int(os.environ.get("VLLM_USE_RUST_FRONTEND", "0"))) or bool(
+    use_rust = _use_rust_frontend() is not False or bool(
         int(os.environ.get("VLLM_USE_RUST_BENCH", "0"))
     )
     raw = os.environ.get("VLLM_RUST_FRONTEND_PATH", "auto")
@@ -1587,15 +1595,14 @@ environment_variables: dict[str, Callable[[], Any]] = {
     # parameters in custom ops.
     "VLLM_USE_LAYERNAME": lambda: bool(int(os.getenv("VLLM_USE_LAYERNAME", "1"))),
     # If set, use the Rust frontend binary instead of the Python API server
-    # process(es).
-    "VLLM_USE_RUST_FRONTEND": lambda: bool(
-        int(os.getenv("VLLM_USE_RUST_FRONTEND", "0"))
-    ),
+    # process(es). "auto" makes `vllm serve` use it when it can serve the
+    # configuration, and the Python frontend otherwise, with the reason logged.
+    "VLLM_USE_RUST_FRONTEND": _use_rust_frontend,
     # If set, use the packaged Rust client for `vllm bench serve`.
     "VLLM_USE_RUST_BENCH": lambda: bool(int(os.getenv("VLLM_USE_RUST_BENCH", "0"))),
     # Path to the vllm-rs binary. Defaults to "auto" which discovers the
-    # binary installed with the vllm package. Used when VLLM_USE_RUST_FRONTEND=1
-    # or VLLM_USE_RUST_BENCH=1.
+    # binary installed with the vllm package. Used when VLLM_USE_RUST_FRONTEND is
+    # 1 or auto, or VLLM_USE_RUST_BENCH=1.
     "VLLM_RUST_FRONTEND_PATH": lambda: _resolve_rust_cli_path(),
     # If set, vllm will run in development mode, which will enable
     # some additional endpoints for developing and debugging,

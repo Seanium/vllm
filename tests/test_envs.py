@@ -204,6 +204,16 @@ def test_precompiled_install_flags_are_orthogonal() -> None:
         assert environment_variables["VLLM_USE_PRECOMPILED_RUST"]() is True
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(None, False), ("0", False), ("1", True), ("auto", None), (" AUTO ", None)],
+)
+def test_use_rust_frontend(value: str | None, expected: bool | None) -> None:
+    env = {} if value is None else {"VLLM_USE_RUST_FRONTEND": value}
+    with patch.dict(os.environ, env, clear=True):
+        assert environment_variables["VLLM_USE_RUST_FRONTEND"]() is expected
+
+
 def test_rust_bench_auto_path_missing_fails_fast() -> None:
     with (
         patch.dict(os.environ, {"VLLM_USE_RUST_BENCH": "1"}, clear=True),
