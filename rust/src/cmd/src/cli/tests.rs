@@ -19,11 +19,9 @@ use vllm_text::backend::hf::{HfToken, ModelSource};
 use vllm_tracing::{LogFormatter, LogLevel};
 
 use super::{
-    BenchCommand, Cli, Command, DtypeArg, FrontendConfig, LogStatsInterval, ServeArgs,
-    SharedRuntimeArgs, parse_int_flag, parse_runtime_args_json,
+    BenchCommand, Cli, Command, DtypeArg, FrontendConfig, LogStatsInterval, MmProcessorCacheType,
+    ServeArgs, SharedRuntimeArgs, parse_int_flag, parse_runtime_args_json,
 };
-
-use super::MmProcessorCacheType;
 
 impl FrontendConfig {
     /// Validate both halves, as the server does before starting.

@@ -24,12 +24,10 @@ use vllm_chat::{
 use vllm_engine_core_client::protocol::request::ReasoningParserKwargs;
 use vllm_text::{PromptTruncation, PromptTruncationLimit, TextDecodeOptions, TruncationSide};
 
-use super::convert;
 use super::inference::{chat_error_to_status, text_error_to_status};
-use super::media;
-use super::pb;
 use super::pb::engine_reasoning_gate::ChatTemplateKwargsEncoding;
 use super::pb::render_server::{Render, RenderServer};
+use super::{convert, media, pb};
 use crate::error::ApiError;
 use crate::render::RenderContext;
 use crate::routes::openai::ChatCompletionRequest;

@@ -3,7 +3,8 @@
 
 //! Prepare multimodal items using the SHM processor cache.
 
-use std::collections::{HashMap, hash_map::Entry};
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::num::NonZeroUsize;
 use std::sync::Arc;
 
