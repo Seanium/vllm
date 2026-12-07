@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
 mod cli;
+mod dry_run;
 
 use std::env;
 use std::ffi::OsStr;
@@ -19,7 +20,7 @@ use vllm_remote_llm::GrpcLlm;
 use vllm_server::{LlmSource, Server};
 use vllm_tracing::LogLevel;
 
-use crate::cli::{BenchCommand, Cli, Command, frontend_ipc_handshake_address};
+use crate::cli::{ArgsJsonError, BenchCommand, Cli, Command, frontend_ipc_handshake_address};
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -163,6 +164,20 @@ fn main() -> ExitCode {
 
 async fn async_main(cli: Cli) -> Result<()> {
     match cli.command {
+        Command::Frontend(args) if args.dry_run => {
+            let outcome = match args.into_config() {
+                Ok(config) => config
+                    .into_server()
+                    .dry_run()
+                    .await
+                    .map_err(|error| error.as_report().to_string()),
+                Err(ArgsJsonError::Rejected(reason)) => Err(reason),
+                // The launcher and this frontend disagree on the contract, so
+                // the check itself broke.
+                Err(error @ ArgsJsonError::Malformed(_)) => return Err(error.into()),
+            };
+            dry_run::report(outcome)
+        }
         Command::Frontend(args) => args.into_config()?.into_server().serve(shutdown_signal()).await,
         Command::Bench(BenchCommand::Serve(bench_args)) => {
             vllm_bench::prepare_process();

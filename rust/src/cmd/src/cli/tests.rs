@@ -2558,10 +2558,17 @@ fn frontend_args_accept_json() {
         Cli {
             command: Frontend(
                 FrontendArgs {
-                    listen_fd: 3,
+                    dry_run: false,
+                    listen_fd: Some(
+                        3,
+                    ),
                     grpc_listen_fd: None,
-                    input_listener_fd: 999999,
-                    output_listener_fd: 999998,
+                    input_listener_fd: Some(
+                        999999,
+                    ),
+                    output_listener_fd: Some(
+                        999998,
+                    ),
                     coordinator_address: Some(
                         "tcp://127.0.0.1:7000",
                     ),
