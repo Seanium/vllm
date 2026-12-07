@@ -184,6 +184,7 @@ impl ChatRequestProcessor {
         &self,
         media: multimodal::MultimodalInput,
         token_ids: &mut Vec<u32>,
+        mm_cache: Option<&multimodal::MmProcessorCache>,
     ) -> Result<Option<MmFeatures>> {
         if media.is_empty() {
             return Ok(None);
@@ -202,7 +203,7 @@ impl ChatRequestProcessor {
                 token_ids,
                 model_dtype,
                 self.max_model_len,
-                self.mm_processor_cache.as_deref(),
+                mm_cache,
             )
             .await?;
         }
@@ -522,7 +523,27 @@ impl ChatLlm {
         media: impl Into<multimodal::MultimodalInput>,
         token_ids: &mut Vec<u32>,
     ) -> Result<Option<MmFeatures>> {
-        let mut media = media.into();
+        let mm_cache = self.processor.mm_processor_cache.as_deref();
+        self.prepare_media_with_cache(media.into(), token_ids, mm_cache).await
+    }
+
+    /// Like [`Self::prepare_media`], but bypassing the SHM processor cache, so
+    /// features prepared from raw media keep their kwargs instead of a cache
+    /// address.
+    pub async fn prepare_media_uncached(
+        &self,
+        media: impl Into<multimodal::MultimodalInput>,
+        token_ids: &mut Vec<u32>,
+    ) -> Result<Option<MmFeatures>> {
+        self.prepare_media_with_cache(media.into(), token_ids, None).await
+    }
+
+    async fn prepare_media_with_cache(
+        &self,
+        mut media: multimodal::MultimodalInput,
+        token_ids: &mut Vec<u32>,
+        mm_cache: Option<&multimodal::MmProcessorCache>,
+    ) -> Result<Option<MmFeatures>> {
         // A language-model-only server has no multimodal processor, but an
         // engine that accepts missing embeddings (a KV consumer started with
         // `--enable-mm-embeds`) still takes items whose embeddings arrive by
@@ -537,7 +558,7 @@ impl ChatLlm {
             return Ok(Some(media.preprocessed));
         }
         self.check_encoder_inputs(&mut media.preprocessed)?;
-        self.processor.prepare_media(media, token_ids).await
+        self.processor.prepare_media(media, token_ids, mm_cache).await
     }
 
     /// Mark inline features without the model's encoder input as

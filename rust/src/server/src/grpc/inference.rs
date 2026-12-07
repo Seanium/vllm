@@ -104,12 +104,17 @@ impl InferenceServiceImpl {
                         "multimodal gRPC requests must provide token_ids input",
                     ));
                 };
-                let mm_features = self
-                    .state
-                    .chat
-                    .prepare_media(media, &mut token_ids)
-                    .await
-                    .map_err(chat_error_to_status)?;
+                let chat = &self.state.chat;
+                // With the SHM processor cache, prepared features carry a cache
+                // address instead of their kwargs, which `prompt_media` returns.
+                // TODO: keep the CPU kwargs with the cache entry, so encoder
+                // instances serving `prompt_media` keep the cache.
+                let mm_features = if response_opts.prompt_media {
+                    chat.prepare_media_uncached(media, &mut token_ids).await
+                } else {
+                    chat.prepare_media(media, &mut token_ids).await
+                }
+                .map_err(chat_error_to_status)?;
                 text_request.prompt = Prompt::TokenIds(token_ids);
                 text_request.mm_features = mm_features;
             }
